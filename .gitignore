@@ -1,0 +1,38 @@
+# Backend
+backend/**/bin/
+backend/**/obj/
+backend/**/.vs/
+*.user
+*.suo
+
+backend/JobTracker.API/.env
+backend/JobTracker.API/.env.example
+
+# Node
+node_modules/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+
+# Environment (keep .env.example as template)
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Windows reserved names
+nul
+con
+prn
+
+
