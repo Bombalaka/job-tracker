@@ -118,7 +118,7 @@ app.MapPost("/api/applications", async (
         CompanyName = req.CompanyName,
         Position = req.Position,
         Status = req.Status,
-        AppliedDate = req.AppliedDate,
+        AppliedDate = ToUtc(req.AppliedDate),
         ResumeContent = req.ResumeContent,
         CoverLetterContent = req.CoverLetterContent,
         Notes = req.Notes
@@ -145,7 +145,7 @@ app.MapPut("/api/applications/{id:guid}", async (
     existing.CompanyName = req.CompanyName;
     existing.Position = req.Position;
     existing.Status = req.Status;
-    existing.AppliedDate = req.AppliedDate;
+    existing.AppliedDate = ToUtc(req.AppliedDate);
     existing.ResumeContent = req.ResumeContent;
     existing.CoverLetterContent = req.CoverLetterContent;
     existing.Notes = req.Notes;
@@ -247,6 +247,10 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// PostgreSQL requires UTC for timestamp with time zone
+static DateTime ToUtc(DateTime d) =>
+    d.Kind == DateTimeKind.Utc ? d : DateTime.SpecifyKind(d, DateTimeKind.Utc);
 
 // DTOs
 record CreateApplicationRequest(
