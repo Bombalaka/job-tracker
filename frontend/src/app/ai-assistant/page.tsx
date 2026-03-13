@@ -9,7 +9,9 @@ type Tab = "resume" | "cover-letter" | "application";
 export default function AiAssistantPage() {
   const [activeTab, setActiveTab] = useState<Tab>("resume");
   const [resumeContent, setResumeContent] = useState("");
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [coverLetterContent, setCoverLetterContent] = useState("");
+  const [coverLetterFile, setCoverLetterFile] = useState<File | null>(null);
   const [companyName, setCompanyName] = useState("");
   const [position, setPosition] = useState("");
   const [notes, setNotes] = useState("");
@@ -29,40 +31,66 @@ export default function AiAssistantPage() {
   }, []);
 
   const handleReviewResume = async () => {
-    if (!resumeContent.trim()) {
-      setError("Please paste your resume content.");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setFeedback("");
-    try {
-      const res = await api.reviewResume(resumeContent);
-      setFeedback(res.feedback);
-      refreshUsage();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to get feedback");
-    } finally {
-      setLoading(false);
+    if (resumeFile) {
+      setLoading(true);
+      setError(null);
+      setFeedback("");
+      try {
+        const res = await api.reviewResumeFile(resumeFile);
+        setFeedback(res.feedback);
+        refreshUsage();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to get feedback");
+      } finally {
+        setLoading(false);
+      }
+    } else if (resumeContent.trim()) {
+      setLoading(true);
+      setError(null);
+      setFeedback("");
+      try {
+        const res = await api.reviewResume(resumeContent);
+        setFeedback(res.feedback);
+        refreshUsage();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to get feedback");
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      setError("Upload a file (PDF or DOCX) or paste your resume content.");
     }
   };
 
   const handleReviewCoverLetter = async () => {
-    if (!coverLetterContent.trim()) {
-      setError("Please paste your cover letter.");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setFeedback("");
-    try {
-      const res = await api.reviewCoverLetter(coverLetterContent);
-      setFeedback(res.feedback);
-      refreshUsage();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to get feedback");
-    } finally {
-      setLoading(false);
+    if (coverLetterFile) {
+      setLoading(true);
+      setError(null);
+      setFeedback("");
+      try {
+        const res = await api.reviewCoverLetterFile(coverLetterFile);
+        setFeedback(res.feedback);
+        refreshUsage();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to get feedback");
+      } finally {
+        setLoading(false);
+      }
+    } else if (coverLetterContent.trim()) {
+      setLoading(true);
+      setError(null);
+      setFeedback("");
+      try {
+        const res = await api.reviewCoverLetter(coverLetterContent);
+        setFeedback(res.feedback);
+        refreshUsage();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to get feedback");
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      setError("Upload a file (PDF or DOCX) or paste your cover letter.");
     }
   };
 
@@ -143,12 +171,35 @@ export default function AiAssistantPage() {
         <div className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Paste your resume
+              Upload file (PDF or DOCX)
+            </label>
+            <input
+              type="file"
+              accept=".pdf,.docx,.docm"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                setResumeFile(f ?? null);
+                if (f) setResumeContent("");
+              }}
+              className="block w-full text-sm text-zinc-600 file:mr-4 file:rounded-md file:border-0 file:bg-zinc-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-300 dark:hover:file:bg-zinc-700"
+            />
+            {resumeFile && (
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                Selected: {resumeFile.name}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              Or paste your resume
             </label>
             <textarea
               rows={12}
               value={resumeContent}
-              onChange={(e) => setResumeContent(e.target.value)}
+              onChange={(e) => {
+                setResumeContent(e.target.value);
+                if (e.target.value) setResumeFile(null);
+              }}
               placeholder="Paste your resume text here..."
               className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
@@ -167,12 +218,35 @@ export default function AiAssistantPage() {
         <div className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Paste your cover letter
+              Upload file (PDF or DOCX)
+            </label>
+            <input
+              type="file"
+              accept=".pdf,.docx,.docm"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                setCoverLetterFile(f ?? null);
+                if (f) setCoverLetterContent("");
+              }}
+              className="block w-full text-sm text-zinc-600 file:mr-4 file:rounded-md file:border-0 file:bg-zinc-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-300 dark:hover:file:bg-zinc-700"
+            />
+            {coverLetterFile && (
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                Selected: {coverLetterFile.name}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              Or paste your cover letter
             </label>
             <textarea
               rows={12}
               value={coverLetterContent}
-              onChange={(e) => setCoverLetterContent(e.target.value)}
+              onChange={(e) => {
+                setCoverLetterContent(e.target.value);
+                if (e.target.value) setCoverLetterFile(null);
+              }}
               placeholder="Paste your cover letter here..."
               className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />

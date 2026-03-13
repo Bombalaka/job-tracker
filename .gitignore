@@ -8,6 +8,10 @@ backend/**/.vs/
 backend/JobTracker.API/.env
 backend/JobTracker.API/.env.example
 
+
+# doc 
+DEVELOPMENT_SUMMARY.md
+
 # Node
 node_modules/
 

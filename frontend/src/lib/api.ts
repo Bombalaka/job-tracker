@@ -80,6 +80,69 @@ export const api = {
       body: JSON.stringify({ content }),
     }),
 
+  extractFileText: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`${API_BASE}/api/ai/extract-file-text`, {
+      method: "POST",
+      body: form,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let msg = text || `HTTP ${res.status}`;
+      try {
+        const json = JSON.parse(text) as { error?: string };
+        if (json.error) msg = json.error;
+      } catch {
+        // not JSON
+      }
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ text: string }>;
+  },
+
+  reviewResumeFile: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`${API_BASE}/api/ai/review-resume-file`, {
+      method: "POST",
+      body: form,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let msg = text || `HTTP ${res.status}`;
+      try {
+        const json = JSON.parse(text) as { error?: string };
+        if (json.error) msg = json.error;
+      } catch {
+        // not JSON
+      }
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ feedback: string }>;
+  },
+
+  reviewCoverLetterFile: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`${API_BASE}/api/ai/review-cover-letter-file`, {
+      method: "POST",
+      body: form,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let msg = text || `HTTP ${res.status}`;
+      try {
+        const json = JSON.parse(text) as { error?: string };
+        if (json.error) msg = json.error;
+      } catch {
+        // not JSON
+      }
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ feedback: string }>;
+  },
+
   getAiUsage: () =>
     fetchApi<{ used: number; limit: number; remaining: number }>("/api/ai/usage"),
 

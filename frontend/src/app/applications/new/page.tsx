@@ -17,6 +17,7 @@ const STATUSES: ApplicationStatus[] = [
 export default function NewApplicationPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [extracting, setExtracting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     companyName: "",
@@ -136,30 +137,74 @@ export default function NewApplicationPage() {
 
         <div>
           <label htmlFor="resumeContent" className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            Resume content (optional, for AI review)
+            Resume (optional, for AI review)
           </label>
+          <input
+            type="file"
+            accept=".pdf,.docx,.docm"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              setExtracting("resume");
+              setError(null);
+              try {
+                const { text } = await api.extractFileText(f);
+                setForm((prev) => ({ ...prev, resumeContent: text }));
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Failed to extract text");
+              } finally {
+                setExtracting(null);
+              }
+            }}
+            className="mb-2 block w-full text-sm text-zinc-600 file:mr-4 file:rounded-md file:border-0 file:bg-zinc-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-300 dark:hover:file:bg-zinc-700"
+          />
           <textarea
             id="resumeContent"
             rows={4}
             value={form.resumeContent}
             onChange={(e) => setForm((f) => ({ ...f, resumeContent: e.target.value }))}
-            placeholder="Paste resume text here for AI review"
+            placeholder="Upload PDF/DOCX or paste resume text here"
             className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
           />
+          {extracting === "resume" && (
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Extracting text…</p>
+          )}
         </div>
 
         <div>
           <label htmlFor="coverLetterContent" className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
             Cover letter (optional, for AI review)
           </label>
+          <input
+            type="file"
+            accept=".pdf,.docx,.docm"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              setExtracting("coverLetter");
+              setError(null);
+              try {
+                const { text } = await api.extractFileText(f);
+                setForm((prev) => ({ ...prev, coverLetterContent: text }));
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Failed to extract text");
+              } finally {
+                setExtracting(null);
+              }
+            }}
+            className="mb-2 block w-full text-sm text-zinc-600 file:mr-4 file:rounded-md file:border-0 file:bg-zinc-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-300 dark:hover:file:bg-zinc-700"
+          />
           <textarea
             id="coverLetterContent"
             rows={4}
             value={form.coverLetterContent}
             onChange={(e) => setForm((f) => ({ ...f, coverLetterContent: e.target.value }))}
-            placeholder="Paste cover letter here for AI review"
+            placeholder="Upload PDF/DOCX or paste cover letter here"
             className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
           />
+          {extracting === "coverLetter" && (
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Extracting text…</p>
+          )}
         </div>
 
         <div className="flex gap-3 pt-2">

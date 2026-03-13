@@ -45,6 +45,9 @@ builder.Services.AddDbContext<JobTrackerDbContext>(options =>
 // Repository
 builder.Services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
 
+// File text extraction (PDF, DOCX)
+builder.Services.AddSingleton<IFileTextExtractor, FileTextExtractor>();
+
 // AI rate limiter (configurable daily limit)
 var aiLimit = builder.Configuration.GetValue("Gemini:DailyLimit", 50);
 builder.Services.AddSingleton(new AiRateLimiter(aiLimit));
@@ -191,6 +194,95 @@ app.MapPost("/api/ai/review-resume", async (
     return Results.Ok(new { feedback });
 })
 .WithName("ReviewResume");
+
+// AI: Extract text from file (for forms that store content)
+app.MapPost("/api/ai/extract-file-text", async (
+    IFormFile file,
+    IFileTextExtractor extractor,
+    CancellationToken ct) =>
+{
+    if (file == null || file.Length == 0)
+        return Results.BadRequest("File is required");
+    const long maxBytes = 5 * 1024 * 1024; // 5MB
+    if (file.Length > maxBytes)
+        return Results.BadRequest("File must be 5MB or less");
+    try
+    {
+        await using var stream = file.OpenReadStream();
+        var content = await extractor.ExtractTextAsync(stream, file.FileName, ct);
+        return Results.Ok(new { text = content ?? "" });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+})
+.WithName("ExtractFileText")
+.DisableAntiforgery();
+
+// AI: Review resume (file upload)
+app.MapPost("/api/ai/review-resume-file", async (
+    IFormFile file,
+    IFileTextExtractor extractor,
+    IAiReviewService ai,
+    AiRateLimiter limiter,
+    CancellationToken ct) =>
+{
+    if (!limiter.TryAcquire())
+        return Results.Json(new { error = "Daily AI limit reached. Try again tomorrow." }, statusCode: 429);
+    if (file == null || file.Length == 0)
+        return Results.BadRequest("File is required");
+    const long maxBytes = 5 * 1024 * 1024; // 5MB
+    if (file.Length > maxBytes)
+        return Results.BadRequest("File must be 5MB or less");
+    try
+    {
+        await using var stream = file.OpenReadStream();
+        var content = await extractor.ExtractTextAsync(stream, file.FileName, ct);
+        if (string.IsNullOrWhiteSpace(content))
+            return Results.BadRequest("Could not extract text from file. Ensure it contains readable text.");
+        var feedback = await ai.ReviewResumeAsync(content, ct);
+        return Results.Ok(new { feedback });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+})
+.WithName("ReviewResumeFile")
+.DisableAntiforgery();
+
+// AI: Review cover letter (file upload)
+app.MapPost("/api/ai/review-cover-letter-file", async (
+    IFormFile file,
+    IFileTextExtractor extractor,
+    IAiReviewService ai,
+    AiRateLimiter limiter,
+    CancellationToken ct) =>
+{
+    if (!limiter.TryAcquire())
+        return Results.Json(new { error = "Daily AI limit reached. Try again tomorrow." }, statusCode: 429);
+    if (file == null || file.Length == 0)
+        return Results.BadRequest("File is required");
+    const long maxBytes = 5 * 1024 * 1024; // 5MB
+    if (file.Length > maxBytes)
+        return Results.BadRequest("File must be 5MB or less");
+    try
+    {
+        await using var stream = file.OpenReadStream();
+        var content = await extractor.ExtractTextAsync(stream, file.FileName, ct);
+        if (string.IsNullOrWhiteSpace(content))
+            return Results.BadRequest("Could not extract text from file. Ensure it contains readable text.");
+        var feedback = await ai.ReviewCoverLetterAsync(content, ct);
+        return Results.Ok(new { feedback });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+})
+.WithName("ReviewCoverLetterFile")
+.DisableAntiforgery();
 
 // AI: Review cover letter
 app.MapPost("/api/ai/review-cover-letter", async (
